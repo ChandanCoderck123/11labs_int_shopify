@@ -1,0 +1,55 @@
+<elevenlabs-convai agent-id=""></elevenlabs-convai>
+    <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+    <!-- Alternative approach using event listeners -->
+    <!-- SOLUTION: Register client tools IMMEDIATELY and SYNCHRONOUSLY -->
+    <script>
+      console.log(" Script loaded: Attempting to register client tools via widget event listener.");
+
+      // Use DOMContentLoaded to ensure the custom <elevenlabs-convai> element is present in the DOM.
+      // This is a good practice for interacting with DOM elements.
+      document.addEventListener('DOMContentLoaded', () => {
+          const widget = document.querySelector('elevenlabs-convai');
+
+          if (widget) {
+              // CRITICAL: Listen for the widget's 'elevenlabs-convai:call' event.
+              // This event is dispatched by the widget when it is ready to process a tool call
+              // and its configuration. Registering tools here ensures they are available
+              // at the correct point in the widget's lifecycle, resolving timing issues.
+              widget.addEventListener('elevenlabs-convai:call', (event) => {
+                  console.log(" 'elevenlabs-convai:call' event fired. Proceeding to register client tools...");
+
+                  // Define client tools directly within the event.detail.config.clientTools object.
+                  // This is the correct and robust method as per ElevenLabs documentation.[7]
+                  event.detail.config.clientTools = {
+                      navigatePage: function(params) {
+                          console.log(" navigatePage tool executed successfully!");
+                          console.log(" Received parameters:", params);
+
+                          if (params && params.url) {
+                              let url = params.url;
+                              // Add protocol if missing for robust navigation, enhancing user experience.
+                              if (!url.startsWith('http://') &&!url.startsWith('https://')) {
+                                  url = 'https://' + url;
+                              }
+                              console.log(" Navigating to:", url);
+                              window.location.href = url; // Perform the actual navigation
+                              return "Navigation successful to " + url; // Provide a response back to the agent
+                          } else {
+                              console.error(" Error: No URL provided to navigatePage tool.");
+                              return "Error: No URL provided for navigation."; // Inform the agent of the error
+                          }
+                      }
+                  };
+
+                  console.log(" Client tools successfully registered within the widget's context.");
+                  console.log("Currently registered tools for this call:", Object.keys(event.detail.config.clientTools));
+              });
+          } else {
+              console.error(" Error: ElevenLabs Convai widget element (<elevenlabs-convai>) not found in the DOM.");
+          }
+      });
+
+      console.log("Initial script execution complete. Waiting for DOM to load and widget events to fire.");
+    </script>
+    <!-- Load widget AFTER tools are registered -->
+    <!-- <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" type="text/javascript"></script> -->
